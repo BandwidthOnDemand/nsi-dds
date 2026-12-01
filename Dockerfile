@@ -1,4 +1,4 @@
-FROM maven:3-eclipse-temurin-17@sha256:01dbb85e5c7236970e0a3b5dc47994af3f5774e2bb0a11156b905a8f4c68ff96 AS maven-build
+FROM maven:3-eclipse-temurin-17@sha256:c45328db2eb1639628cd5f6cde6c0fab1a5cc7addc8d257c23d49dc385d6ee3d AS maven-build
 
 ARG VERSION
 ENV HOME=/nsi-dds
