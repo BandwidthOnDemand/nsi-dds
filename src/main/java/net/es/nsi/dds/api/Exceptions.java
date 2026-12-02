@@ -8,6 +8,8 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import jakarta.xml.bind.JAXBException;
 import java.io.IOException;
+import java.util.Objects;
+import java.util.stream.Stream;
 import javax.xml.datatype.XMLGregorianCalendar;
 
 import lombok.extern.slf4j.Slf4j;
@@ -54,9 +56,24 @@ public class Exceptions {
   }
 
   public static WebApplicationException invalidXmlException(String resource, String parameter) {
-    ErrorType error = DiscoveryError.getErrorType(DiscoveryError.MISSING_PARAMETER, resource, parameter);
+    ErrorType error = DiscoveryError.getErrorType(DiscoveryError.INVALID_XML, resource, parameter);
     Response ex = Response.status(Response.Status.BAD_REQUEST).entity(format(error)).build();
     return new WebApplicationException(ex);
+  }
+
+  public static WebApplicationException invalidXmlException(String resource, Exception cause) {
+    return invalidXmlException(resource, describe(cause));
+  }
+
+  /** The first non-blank message of the exception or its cause, else the class name. */
+  private static String describe(Exception ex) {
+    return Stream.of(ex, ex.getCause())
+        .filter(Objects::nonNull)
+        .map(Throwable::getMessage)
+        .filter(message -> message != null && !message.isBlank())
+        .map(String::strip)
+        .findFirst()
+        .orElse(ex.getClass().getSimpleName());
   }
 
   public static WebApplicationException illegalArgumentException(DiscoveryError errorEnum, String resource, String parameter) {
