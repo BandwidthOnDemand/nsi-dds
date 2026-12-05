@@ -9,7 +9,13 @@ import java.nio.file.Paths;
 import lombok.extern.slf4j.Slf4j;
 import net.es.nsi.dds.config.ConfigurationManager;
 import net.es.nsi.dds.config.Properties;
-import org.apache.commons.cli.*;
+import org.apache.commons.cli.CommandLine;
+import org.apache.commons.cli.CommandLineParser;
+import org.apache.commons.cli.DefaultParser;
+import org.apache.commons.cli.Option;
+import org.apache.commons.cli.Options;
+import org.apache.commons.cli.ParseException;
+import org.apache.commons.cli.help.HelpFormatter;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.springframework.context.ConfigurableApplicationContext;
 
@@ -100,8 +106,9 @@ public class Main extends ResourceConfig {
       cmd = parser.parse(options, args);
     } catch (ParseException e) {
       System.err.println("Error: You did not provide the correct arguments, see usage below.");
-      HelpFormatter formatter = new HelpFormatter();
-      formatter.printHelp("java -jar dds.jar [-base <application directory>] [-config <configDir>] [-ddsConfigFile <filename>] [-pidFile <filename>]", options);
+      HelpFormatter formatter = HelpFormatter.builder().setShowSince(false).get();
+      // printHelp does not sort an Options argument; sort() gives alphabetical order.
+      formatter.printHelp("java -jar dds.jar [-base <application directory>] [-config <configDir>] [-ddsConfigFile <filename>] [-pidFile <filename>]", null, formatter.sort(options), null, false);
       throw e;
     }
 
