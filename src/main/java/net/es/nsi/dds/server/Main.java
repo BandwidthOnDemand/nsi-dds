@@ -34,7 +34,7 @@ public class Main extends ResourceConfig {
   private static final String DEFAULT_DDS_FILE = "dds.xml";
 
   // Keep running DDS while true.
-  private static boolean keepRunning = true;
+  private static volatile boolean keepRunning = true;
 
   /**
    * Main initialization and execution thread for the NSI Document Distribution Service. Method will loop until a signal
@@ -61,26 +61,25 @@ public class Main extends ResourceConfig {
     ConfigurationManager.INSTANCE.initialize();
 
     // Listen for a shutdown event so we can clean up.
-    Runtime.getRuntime().addShutdownHook(
-            new Thread() {
-      @Override
-      public void run() {
-        System.out.println("Shutting down DDS...");
-        DdsServer.getInstance().shutdown();
-        Main.setKeepRunning(false);
-        try {
-          ConfigurationManager.INSTANCE.shutdown();
-        } catch (InterruptedException ignore) {
-        }
-        System.out.println("...Shutdown complete.");
-      }
-    }
-    );
+    Runtime.getRuntime().addShutdownHook(new Thread(Main::shutdown));
 
     // Loop until we are told to shutdown.
     while (keepRunning) {
       Thread.sleep(1000);
     }
+  }
+
+  /**
+   * Stop the main loop and shut down the DDS runtime. Run by the shutdown hook.
+   */
+  static void shutdown() {
+    System.out.println("Shutting down DDS...");
+    keepRunning = false;
+    try {
+      ConfigurationManager.INSTANCE.shutdown();
+    } catch (InterruptedException ignore) {
+    }
+    System.out.println("...Shutdown complete.");
   }
 
   /**
@@ -90,7 +89,7 @@ public class Main extends ResourceConfig {
    * @throws ParseException
    * @throws IOException
    */
-  private static void processOptions(String[] args) throws ParseException, IOException {
+  static void processOptions(String[] args) throws ParseException, IOException {
     // Parse the command line options.
     CommandLineParser parser = new DefaultParser();
 
@@ -194,7 +193,7 @@ public class Main extends ResourceConfig {
     try {
       configdir = configPath.toRealPath().toString();
     } catch (IOException ex) {
-      System.err.printf("Error: Configuration directory not found %s, ex = %s\n", configdir, ex);
+      System.err.printf("Error: Configuration directory not found %s, ex = %s\n", configPath, ex);
       throw ex;
     }
 
@@ -223,7 +222,7 @@ public class Main extends ResourceConfig {
     try {
       result = ddsPath.toRealPath().toString();
     } catch (IOException ex) {
-      System.err.printf("Error: DDS configuration file not found %s, ex = %s\n", ddsFile, ex);
+      System.err.printf("Error: DDS configuration file not found %s, ex = %s\n", ddsPath, ex);
       throw ex;
     }
 
@@ -245,17 +244,8 @@ public class Main extends ResourceConfig {
       return;
     }
 
-    BufferedWriter out = null;
-    try {
-      FileWriter fstream = new FileWriter(pidFile, false);
-      out = new BufferedWriter(fstream);
+    try (BufferedWriter out = new BufferedWriter(new FileWriter(pidFile, false))) {
       out.write(String.valueOf(pid));
-    } catch (IOException e) {
-      System.err.printf("Error: %s\n", e.getMessage());
-    } finally {
-      if (out != null) {
-        out.close();
-      }
     }
   }
 
