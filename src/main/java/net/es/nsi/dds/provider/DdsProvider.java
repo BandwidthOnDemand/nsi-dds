@@ -261,8 +261,10 @@ public class DdsProvider implements DiscoveryProvider {
     return output;
   }
 
+  // Changes to the document space are serialized on this provider, so the lookup and the add or update of one
+  // document are atomic and the same new document arriving twice at once cannot fail or keep the older version.
   @Override
-  public NotificationResult processNotification(NotificationType notification, Source source) throws WebApplicationException {
+  public synchronized NotificationResult processNotification(NotificationType notification, Source source) throws WebApplicationException {
     log.debug("processNotification: event=" + notification.getEvent() + ", discovered=" + notification.getDiscovered());
 
     // TODO: We discard the event type and discovered time, however, the
@@ -299,7 +301,7 @@ public class DdsProvider implements DiscoveryProvider {
   }
 
   @Override
-  public Document addDocument(DocumentType request, Source context) throws WebApplicationException {
+  public synchronized Document addDocument(DocumentType request, Source context) throws WebApplicationException {
     log.debug("addDocument: " + request.getId());
 
     // Create and populate our internal document.
@@ -368,7 +370,7 @@ public class DdsProvider implements DiscoveryProvider {
    * @throws WebApplicationException
    */
   @Override
-  public Document deleteDocument(String nsa, String type, String id) throws WebApplicationException {
+  public synchronized Document deleteDocument(String nsa, String type, String id) throws WebApplicationException {
     // See if we already have a document under this id.
     String documentId = Document.documentId(nsa, type, id);
 
@@ -420,7 +422,7 @@ public class DdsProvider implements DiscoveryProvider {
   }
 
   @Override
-  public Document updateDocument(String nsa, String type, String id, DocumentType request, Source context)
+  public synchronized Document updateDocument(String nsa, String type, String id, DocumentType request, Source context)
       throws WebApplicationException, InvalidVersionException {
     // Create a document identifier to look up in our document table.
     String documentId = Document.documentId(nsa, type, id);
