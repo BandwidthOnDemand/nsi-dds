@@ -22,6 +22,7 @@ import net.es.nsi.dds.jaxb.nml.NmlLifeTimeType;
 import net.es.nsi.dds.jaxb.nml.NmlTopologyType;
 import net.es.nsi.dds.jaxb.nsa.NsaType;
 import net.es.nsi.dds.provider.DdsProvider;
+import net.es.nsi.dds.provider.Source;
 import net.es.nsi.dds.signing.SignatureFactory;
 import net.es.nsi.dds.util.NsiConstants;
 import net.es.nsi.dds.util.XmlUtilities;
@@ -104,7 +105,7 @@ public class DocHelper {
         notify.setDiscovered(discovered);
         notify.setDocument(document);
 
-        DdsProvider.getInstance().processNotification(notify);
+        DdsProvider.getInstance().processNotification(notify, Source.POLL);
 
         return true;
     }
@@ -176,7 +177,7 @@ public class DocHelper {
         notify.setDiscovered(discovered);
         notify.setDocument(document);
 
-        DdsProvider.getInstance().processNotification(notify);
+        DdsProvider.getInstance().processNotification(notify, Source.POLL);
 
         return true;
     }

@@ -4,6 +4,8 @@
  */
 package net.es.nsi.dds.dao;
 
+import net.es.nsi.dds.provider.Source;
+
 /**
  *
  * @author hacksaw
@@ -17,6 +19,11 @@ public abstract class DdsProfile {
     }
 
     public abstract String getDirectory();
+
+    /**
+     * @return The source reported for documents read back from the directory at startup.
+     */
+    public abstract Source getSource();
 
     public DdsConfiguration getConfiguration() {
         return configReader;

@@ -88,6 +88,7 @@ public class DdsProvider implements DiscoveryProvider {
     // Copy documents from permanent repository to cache before we start
     // processing requests.
     documentCache.putAll(documentRepository);
+    log.info("repository documents copied into the cache: {}", documentRepository.values().size());
 
   }
 
@@ -108,6 +109,7 @@ public class DdsProvider implements DiscoveryProvider {
 
     log.debug("DdsProvider.addSubscription: requesterId={}, id={}",
             request.getRequesterId(), subscription.getId());
+    log.info("subscription created: {}", subscription.describe());
 
     // Now we need to schedule the send of the initial set of matching
     // documents in a notification to this subscription.  We delay the
@@ -142,6 +144,7 @@ public class DdsProvider implements DiscoveryProvider {
             subscription.getSubscription().getRequesterId(),
             subscription.getSubscription().getId(),
             subscription.getSubscription().getVersion());
+    log.info("subscription deleted: {}", subscription.describe());
 
     if (subscription.getAction() != null) {
       subscription.getAction().cancel();
@@ -180,6 +183,8 @@ public class DdsProvider implements DiscoveryProvider {
     sub.setCallback(request.getCallback());
     sub.getAny().addAll(request.getAny());
     sub.getOtherAttributes().putAll(request.getOtherAttributes());
+
+    log.info("subscription updated: {}", subscription.describe());
 
     SubscriptionEvent se = new SubscriptionEvent();
     se.setEvent(SubscriptionEvent.Event.Update);
@@ -257,7 +262,7 @@ public class DdsProvider implements DiscoveryProvider {
   }
 
   @Override
-  public void processNotification(NotificationType notification) throws WebApplicationException {
+  public NotificationResult processNotification(NotificationType notification, Source source) throws WebApplicationException {
     log.debug("processNotification: event=" + notification.getEvent() + ", discovered=" + notification.getDiscovered());
 
     // TODO: We discard the event type and discovered time, however, the
@@ -266,7 +271,7 @@ public class DdsProvider implements DiscoveryProvider {
     DocumentType document = notification.getDocument();
     if (document == null) {
       log.debug("processNotification: Document null.");
-      return;
+      return NotificationResult.NO_DOCUMENT;
     }
 
     String documentId = Document.documentId(document);
@@ -276,16 +281,20 @@ public class DdsProvider implements DiscoveryProvider {
       // This must be the first time we have seen the document so add it
       // into our cache.
       log.debug("processNotification: new documentId=" + documentId);
-      addDocument(document, Source.REMOTE);
-    } else {
-      // We have seen the document before.
-      log.debug("processNotification: update documentId=" + documentId);
-      try {
-        updateDocument(document, Source.REMOTE);
-      } catch (InvalidVersionException ex) {
-        // This is an old document version so discard.
-        log.debug("processNotification: old document version documentId=" + documentId);
-      }
+      addDocument(document, source);
+      return NotificationResult.NEW;
+    }
+
+    // We have seen the document before.
+    log.debug("processNotification: update documentId=" + documentId);
+    try {
+      updateDocument(document, source);
+      return NotificationResult.UPDATED;
+    } catch (InvalidVersionException ex) {
+      // This is not a newer document version so discard.
+      log.debug("processNotification: old document version documentId=" + documentId);
+      return ex.getVersion().compare(ex.getActual()) == DatatypeConstants.EQUAL
+          ? NotificationResult.DUPLICATE : NotificationResult.OLDER;
     }
   }
 
@@ -327,7 +336,7 @@ public class DdsProvider implements DiscoveryProvider {
     try {
       documentCache.put(document.getId(), document);
 
-      if (context == Source.LOCAL) {
+      if (context.isLocal()) {
         // Make a new copy of the document meta data to hold the
         // repository file name.
         Document repo = new Document(request, configReader.getBaseURL());
@@ -337,6 +346,8 @@ public class DdsProvider implements DiscoveryProvider {
       log.error("addDocument: failed to add document to document store", ex);
       throw Exceptions.illegalArgumentException(DiscoveryError.DOCUMENT_INVALID, "document", document.getId());
     }
+
+    log.info("document added: {}, source={}", Document.describe(request), context);
 
     // Route a new document event.
     DocumentEvent de = new DocumentEvent("DdsProvider:addDocument");
@@ -397,6 +408,8 @@ public class DdsProvider implements DiscoveryProvider {
       log.error("deleteDocument: Failed to write document to cache, documentId=" + documentId, io);
     }
 
+    log.info("document deleted: {}, source={}", Document.describe(expiredDoc), Source.API);
+
     // Route a update document event.
     DocumentEvent de = new DocumentEvent("DdsProvider:deleteDocument");
     de.setEvent(DocumentEventType.UPDATED);
@@ -453,7 +466,7 @@ public class DdsProvider implements DiscoveryProvider {
     try {
       documentCache.update(documentId, newDoc);
 
-      if (context == Source.LOCAL) {
+      if (context.isLocal()) {
         Document repo = new Document(request, configReader.getBaseURL());
         documentRepository.update(repo.getId(), repo);
       }
@@ -464,6 +477,7 @@ public class DdsProvider implements DiscoveryProvider {
     }
 
     log.debug("updateDocument: updated documentId=" + documentId);
+    log.info("document updated: {}, source={}", Document.describe(request), context);
 
     // Route a update document event.
     DocumentEvent de = new DocumentEvent("DdsProvider:updateDocument");
@@ -747,7 +761,7 @@ public class DdsProvider implements DiscoveryProvider {
       if (existingDocument == null) {
         // We have not seen this document so add it.
         try {
-          addDocument(document, Source.LOCAL);
+          addDocument(document, Source.FILE);
         } catch (WebApplicationException ex) {
           log.error("loadDocuments: Could not add document " + filename, ex);
           continue;
@@ -761,7 +775,7 @@ public class DdsProvider implements DiscoveryProvider {
                 && existingVersion.compare(document.getVersion()) == DatatypeConstants.LESSER) {
           // The existing version is older so add the new one.
           try {
-            this.updateDocument(document, Source.LOCAL);
+            this.updateDocument(document, Source.FILE);
             log.info("loadDocuments: updated document " + filename);
           } catch (WebApplicationException ex) {
             log.error("loadDocuments: Could not update document " + filename, ex);

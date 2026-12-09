@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.es.nsi.dds.jaxb.DdsParser;
 import net.es.nsi.dds.jaxb.dds.DocumentType;
 import net.es.nsi.dds.provider.Document;
+import net.es.nsi.dds.provider.Source;
 import net.es.nsi.dds.spring.SpringApplicationContext;
 import net.es.nsi.dds.util.XmlUtilities;
 
@@ -233,6 +234,7 @@ public class DocumentCache {
             if (result == null) {
                 documents.put(entry.getId(), entry);
                 log.debug("load: added document id=" + entry.getId() + ", filename=" + filename);
+                log.info("document restored: {}, source={}", Document.describe(entry.getDocument()), ddsProfile.getSource());
                 list.put(entry.getId(), entry.getFilename());
             }
             else if (entry.getDocument().getVersion().compare(result.getDocument().getVersion()) == DatatypeConstants.GREATER) {
@@ -241,6 +243,7 @@ public class DocumentCache {
                 deleteFile(result.getFilename());
                 documents.put(entry.getId(), entry);
                 log.info("load: added new document id=" + entry.getId() + ", filename=" + filename);
+                log.info("document restored: {}, source={}", Document.describe(entry.getDocument()), ddsProfile.getSource());
                 list.put(entry.getId(), entry.getFilename());
             }
             else {
@@ -275,7 +278,10 @@ public class DocumentCache {
                     // This document is old and no longer valid.
                     log.debug("[DocumentCache] document has expired " + document.getId() + ", expires=" +
                         expires.toGregorianCalendar().getTime());
-                    this.remove(document.getId());
+                    Document removed = this.remove(document.getId());
+                    if (removed != null) {
+                        log.info("document removed: {}, source={}", Document.describe(removed.getDocument()), Source.EXPIRY);
+                    }
                 }
             }
         }

@@ -16,6 +16,7 @@ import net.es.nsi.dds.api.Error;
 import net.es.nsi.dds.jaxb.management.LogEnumType;
 import net.es.nsi.dds.jaxb.management.LogType;
 import net.es.nsi.dds.jaxb.management.ObjectFactory;
+import net.es.nsi.dds.util.LogText;
 import net.es.nsi.dds.util.SequenceGenerator;
 import net.es.nsi.dds.util.XmlUtilities;
 
@@ -350,7 +351,9 @@ public class DdsLogger {
     public String logToString(LogType logType) {
         StringBuilder sb = new StringBuilder();
         Formatter formatter = new Formatter(sb);
-        formatter.format(LOG_FORMAT, logType.getCode(), logType.getLabel(), logType.getResource(), logType.getDescription());
+        // Resources and descriptions can hold values sent by peers.
+        formatter.format(LOG_FORMAT, logType.getCode(), logType.getLabel(), LogText.clean(logType.getResource()),
+                LogText.clean(logType.getDescription()));
 
         if (logType.getAudit() != null) {
             sb.append(", audit: ");
