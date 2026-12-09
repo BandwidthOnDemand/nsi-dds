@@ -199,9 +199,9 @@ public class DocumentCache {
             if (expires != null) {
                 Date expiresTime = expires.toGregorianCalendar().getTime();
 
-                // We take the current time and add the expiry buffer.
+                // We take the current time and subtract the expiry buffer.
                 Date now = new Date();
-                now.setTime(now.getTime() + ddsProfile.getExpiryInterval() * 1000);
+                now.setTime(now.getTime() - ddsProfile.getExpiryInterval() * 1000);
                 if (expiresTime.before(now)) {
                     // This document is old and no longer valid.
                     log.error("load: Loaded document has expired " + filename + ", expires=" + expires.toGregorianCalendar().getTime().toString());
@@ -262,9 +262,9 @@ public class DocumentCache {
      * expire time to now.
      */
     public void expire() {
-        // We take the current time and add the expiry buffer.
+        // We take the current time and subtract the expiry buffer.
         Date now = new Date();
-        now.setTime(now.getTime() + ddsProfile.getExpiryInterval() * 1000);
+        now.setTime(now.getTime() - ddsProfile.getExpiryInterval() * 1000);
 
         Collection<Document> values = Collections.unmodifiableCollection(new ArrayList<>(documents.values()));
         for (Document document : values) {

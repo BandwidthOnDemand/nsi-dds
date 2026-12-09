@@ -736,9 +736,9 @@ public class DdsProvider implements DiscoveryProvider {
       if (expires != null) {
         Date expiresTime = expires.toGregorianCalendar().getTime();
 
-        // We take the current time and add the expiry buffer.
+        // We take the current time and subtract the expiry buffer.
         Date now = new Date();
-        now.setTime(now.getTime() + this.getConfigReader().getExpiryInterval() * 1000);
+        now.setTime(now.getTime() - this.getConfigReader().getExpiryInterval() * 1000);
         if (expiresTime.before(now)) {
           // This document has expired.  Remove from directory but add
           // to document space just in case this is a delete of an
