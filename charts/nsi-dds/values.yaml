@@ -138,10 +138,10 @@ cache:
 
 config:
   #
-  # nsi-dds needs the following four configuration files:
-  # - application.properties
+  # nsi-dds needs the following configuration files:
   # - dds.xml
-  # - log4j.xml
+  # - logging.properties
+  # - nsi-dds-keystore.jks and nsi-dds-truststore.jks, unless they come from a secret, see below
   #
   # When config.configMapName is defined it must point to an existing configmap, managed outside of Helm,
   # that contains all necessary configuration files. Otherwise, Helm will create a configmap with files from
@@ -152,7 +152,12 @@ config:
   # the file pointed to by config.keystore.key will be mapped to nsi-dds-keystore.jks. In this case the configmap
   # does not need to contain a keystore. To use a truststore from a secret use config.truststore.
   #
+  # nsi-dds logs at INFO to the console with the logback.xml in the jar. To change that, add a logback.xml to
+  # the configmap and set config.logback to true. The chart mounts a fixed set of keys, so without this value
+  # a logback.xml in the configmap is ignored.
+  #
   mountPath: "/config"
+  logback: false
   #configMapName: my-configmap-with-config
   #configFilesGlob: "config/*"
   inlineData: |-
@@ -197,49 +202,6 @@ config:
       
       org.glassfish.jersey.handlers=java.util.logging.ConsoleHandler
       org.glassfish.grizzly.handlers=java.util.logging.ConsoleHandler
-    log4j.xml:
-      <?xml version="1.0" encoding="UTF-8"?>
-      <Configuration status="DEBUG" strict="true" monitorInterval="30"
-        xmlns="http://logging.apache.org/log4j/2.0/config"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://logging.apache.org/log4j/2.0/config
-        https://raw.githubusercontent.com/apache/logging-log4j2/master/log4j-core/src/main/resources/Log4j-config.xsd">
-      
-        <Appenders>
-          <Console name="LogToConsole" target="SYSTEM_OUT">
-            <PatternLayout>
-              <Pattern>%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</Pattern>
-            </PatternLayout>
-          </Console>
-        </Appenders>
-      
-        <Loggers>
-          <Logger name="org.springframework" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Logger name="org.eclipse" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Logger name="org.apache" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Logger name="org.glassfish.jersey" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Logger name="org.glassfish.grizzly" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Logger name="org.hibernate" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Logger name="net.es.nsi.dds" level="debug" additivity="false">
-            <AppenderRef ref="LogToConsole"/>
-          </Logger>
-          <Root level="debug">
-            <AppenderRef ref="LogToConsole"/>
-          </Root>
-        </Loggers>
-      </Configuration>
 
   # When using inline key and trust stores, please replace the Lorem Ipsum below with actual stores.
   inlineBinaryData: |-

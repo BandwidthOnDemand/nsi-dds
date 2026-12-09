@@ -84,9 +84,6 @@ public class AccessControlListTest {
 
   @Before
   public void setUp() throws Exception {
-    // Load and watch the log4j configuration file for changes.
-    //DOMConfigurator.configureAndWatch(Log4jHelper.getLog4jConfig("src/test/resources/config/"), 45 * 1000);
-
     log.debug("AccessControlListTest.setUp start");
 
     acl_enabled = factory.createAccessControlType();

@@ -268,17 +268,9 @@ The specified DN can read contents of the DDS, and write all contents of the DDS
 ```
 
 ### Configure logging
-By default `nsi-dds` will log under the application home directory `/home/safnari/nsi-dds`.  If you would like to change this to log under the system `/var/log` directory then we need to modify the logging properties.
+`nsi-dds` logs through logback.  Without a `logback.xml` it logs at `INFO` to the console, with the `logback.xml` inside the jar.
 
-`vi log4j.xml`
-
-    <param name="File" value="${basedir}/var/log/nsi-dds.err.log" />
-
-This default will place in the runtime installation directory.  To put log files in `/var/log` modify each path component to something similar to:
-
-     <param name="File" value="/var/log/nsi-dds/nsi-dds.err.log" />
-
-Repeat for each of the log levels contained in the `log4j.xml` file.
+To change the level or the destination, put a `logback.xml` in the configuration directory (`CONFIG_DIR`).  `entrypoint.sh` passes `$CONFIG_DIR/logback.xml` to the JVM, or the path in `LOGBACK`.  `config/logback.xml` in this repository is an example that logs to a rolling file under `/nsi-dds/log`.  With the Helm chart, add a `logback.xml` to `config.inlineData` and set `config.logback` to `true`; the chart mounts a fixed set of keys, so without it the file is ignored.
 
 Now for the default Java logger:
 

@@ -133,8 +133,10 @@ spec:
               path: "dds.xml"
             - key: "logging.properties"
               path: "logging.properties"
-            - key: "log4j.xml"
-              path: "log4j.xml"
+            {{- if .Values.config.logback }}
+            - key: "logback.xml"
+              path: "logback.xml"
+            {{- end }}
             {{- if (((.Values.config).keystore).secretName) }}
             {{- else }}
             - key: "nsi-dds-keystore.jks"
