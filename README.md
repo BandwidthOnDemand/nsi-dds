@@ -303,6 +303,20 @@ $ sudo mkdir /var/log/nsi-dds
 $ sudo chown safnari.safnari /var/log/nsi-dds
 ```
 
+#### Following a document change
+Document and subscription changes are logged at `INFO`, so debug logging is not needed to follow one change through `nsi-dds`.  Every line for a document carries its `version`, the value other NSI services log as well.
+
+| Line | Logged when |
+|------|-------------|
+| `notifications: providerId, subscriptionId, nsa, type, id, version, expires, result` | A notification from a peer DDS is accepted, once per document.  `result` is `NEW`, `UPDATED`, `DUPLICATE` (this version is already known) or `OLDER` (a newer version is known). |
+| `document added`, `updated` or `deleted: nsa, type, id, version, expires, source` | A document changes.  `source` is `API` (REST), `FILE` (the `documents` directory), `NOTIFICATION` (a peer pushed it) or `POLL` (a Gof3 or A-GOLE poll).  A REST `DELETE` sets `expires` to now; the document is removed later. |
+| `document removed: ..., source=EXPIRY` | The expiry audit removes a document.  No notification is sent for this. |
+| `document restored: nsa, type, id, version, expires, source` | At startup a document is read back from the cache directory (`source=CACHE`) or the local repository (`source=REPOSITORY`).  The repository documents are then copied into the cache, logged as `repository documents copied into the cache: N`. |
+| `delivered requesterId, id, callback, documents, status, duration` | A subscriber answers a notification with HTTP 202.  `documents` lists `id version`. |
+| `subscription created`, `updated` or `deleted: requesterId, id, callback` | A subscriber is added, changed or removed, including removal after a failed delivery. |
+
+Any other answer, or no HTTP response, is a failed delivery.  It is logged at `ERROR` with the HTTP `status` (`0` when no HTTP response was received), and the subscription is deleted.  Subscriptions `nsi-dds` makes with a peer DDS are logged as `DDS_SUBSCRIPTION_CREATED` with the subscription `href`.
+
 ## Configuring TLS
 If you are using a standard `nsi-safnari` deployment then you will want to configure TLS communications.  In this version of `nsi-dds` it is assumed you will be used TLS with the key and trust stores specified on the command line using the standard Java parameters:
 

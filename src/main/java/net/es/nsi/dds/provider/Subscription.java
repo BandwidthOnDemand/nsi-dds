@@ -17,6 +17,7 @@ import net.es.nsi.dds.api.Exceptions;
 import net.es.nsi.dds.jaxb.dds.ObjectFactory;
 import net.es.nsi.dds.jaxb.dds.SubscriptionRequestType;
 import net.es.nsi.dds.jaxb.dds.SubscriptionType;
+import net.es.nsi.dds.util.LogText;
 import net.es.nsi.dds.util.XmlUtilities;
 
 /**
@@ -166,6 +167,16 @@ public class Subscription implements Serializable {
      */
     public void setAction(Cancellable event) {
         this.action = event;
+    }
+
+    /**
+     * Describe the subscription for a log line.
+     *
+     * @return The requester, subscription id and callback, with control characters removed.
+     */
+    public String describe() {
+        return String.format("requesterId=%s, id=%s, callback=%s",
+                LogText.clean(subscription.getRequesterId()), id, LogText.clean(subscription.getCallback()));
     }
 
     public void update(SubscriptionRequestType request, String encoding) throws WebApplicationException {

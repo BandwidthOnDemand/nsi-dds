@@ -41,9 +41,11 @@ import net.es.nsi.dds.management.logs.DdsErrors;
 import net.es.nsi.dds.management.logs.DdsLogger;
 import net.es.nsi.dds.provider.DiscoveryProvider;
 import net.es.nsi.dds.provider.Document;
+import net.es.nsi.dds.provider.NotificationResult;
 import net.es.nsi.dds.provider.Source;
 import net.es.nsi.dds.provider.Subscription;
 import net.es.nsi.dds.util.HttpDate;
+import net.es.nsi.dds.util.LogText;
 import net.es.nsi.dds.util.NsiConstants;
 import net.es.nsi.dds.util.XmlUtilities;
 
@@ -432,7 +434,7 @@ public class DiscoveryService {
         log.debug("addDocument: nsa={}, type{}, id={}", newDocument.getNsa(), newDocument.getType(), newDocument.getId());
 
         DiscoveryProvider discoveryProvider = ConfigurationManager.INSTANCE.getDiscoveryProvider();
-        Document document = discoveryProvider.addDocument(newDocument, Source.LOCAL);
+        Document document = discoveryProvider.addDocument(newDocument, Source.API);
 
         try {
             String date = HttpDate.format(document.getLastDiscovered());
@@ -774,7 +776,7 @@ public class DiscoveryService {
         }
 
         DiscoveryProvider discoveryProvider = ConfigurationManager.INSTANCE.getDiscoveryProvider();
-        Document document = discoveryProvider.updateDocument(nsa, type, id, updateRequest, Source.LOCAL);
+        Document document = discoveryProvider.updateDocument(nsa, type, id, updateRequest, Source.API);
 
         try {
             String date = HttpDate.format(document.getLastDiscovered());
@@ -1035,7 +1037,8 @@ public class DiscoveryService {
     @Consumes({ MediaType.APPLICATION_XML, NsiConstants.NSI_DDS_V1_XML })
     public Response notifications(@HeaderParam("Host") String host, @HeaderParam("Accept") String encoding, @HeaderParam("X-Forwarded-For") String source, InputStream request) throws WebApplicationException {
 
-        log.debug("notifications: Incoming notification from Host={}, X-Forwarded-For={}, Accept={}", host, source, encoding);
+        log.debug("notifications: Incoming notification from Host={}, X-Forwarded-For={}, Accept={}",
+                LogText.clean(host), LogText.clean(source), LogText.clean(encoding));
 
         // Parse the XML into JAXB objects.
         NotificationListType notifications;
@@ -1060,25 +1063,33 @@ public class DiscoveryService {
         // Process the notification request.
         DiscoveryProvider discoveryProvider = ConfigurationManager.INSTANCE.getDiscoveryProvider();
 
+        // The values the peer sent, as they are written to the log.
+        String providerId = LogText.clean(notifications.getProviderId());
+        String subscriptionId = LogText.clean(notifications.getId());
+        String href = LogText.clean(notifications.getHref());
+
         // Make sure this is still a valid subscription otherwise we ignore it
         // and remove the subscriptions on the remote DDS instance via and
         // exception thrown by this lookup.
         if (!RegistrationRouter.getInstance().isSubscription(notifications.getHref())) {
-            log.error("notifications: Notification does not exist - provider={}, subscriptionId={}, href={}", notifications.getProviderId(), notifications.getId(), notifications.getHref());
+            log.error("notifications: Notification does not exist - provider={}, subscriptionId={}, href={}", providerId, subscriptionId, href);
             DdsLogger.getInstance().error(DdsErrors.DDS_NOTIFICATION_SUBSCRIPTION_NOT_FOUND, "id", notifications.getId());
             throw Exceptions.doesNotExistException(DiscoveryError.SUBSCRIPTION_DOES_NOT_EXIST, "id", notifications.getId());
         }
 
-        log.debug("notifications: provider={}, subscriptionId={}, href={}", notifications.getProviderId(), notifications.getId(), notifications.getHref());
+        log.debug("notifications: provider={}, subscriptionId={}, href={}", providerId, subscriptionId, href);
         for (NotificationType notification : notifications.getNotification()) {
-            log.debug("notifications: processing notification event=" + notification.getEvent() + ", documentId=" + notification.getDocument().getId());
+            log.debug("notifications: processing notification event={}, documentId={}",
+                    notification.getEvent(), LogText.clean(notification.getDocument().getId()));
             try {
-                discoveryProvider.processNotification(notification);
+                NotificationResult result = discoveryProvider.processNotification(notification, Source.NOTIFICATION);
+                log.info("notifications: providerId={}, subscriptionId={}, {}, result={}",
+                        providerId, subscriptionId, Document.describe(notification.getDocument()), result);
             }
             catch (Exception ex) {
                 DdsLogger.getInstance().error(DdsErrors.DDS_NOTIFICATION_PROCESSING_ERROR, "id", notifications.getId());
                 WebApplicationException internalServerErrorException = Exceptions.internalServerErrorException("notifications", "failed to process notification for documentId=" + notification.getDocument().getId());
-                log.error("notifications: failed to process notification for documentId={}", notification.getDocument().getId(), ex);
+                log.error("notifications: failed to process notification for documentId={}", LogText.clean(notification.getDocument().getId()), ex);
                 throw internalServerErrorException;
             }
         }

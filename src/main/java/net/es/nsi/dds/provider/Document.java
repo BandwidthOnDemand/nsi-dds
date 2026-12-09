@@ -11,6 +11,7 @@ import net.es.nsi.dds.api.DiscoveryError;
 import net.es.nsi.dds.api.Exceptions;
 import net.es.nsi.dds.jaxb.dds.DocumentType;
 import net.es.nsi.dds.jaxb.dds.ObjectFactory;
+import net.es.nsi.dds.util.LogText;
 
 /**
  *
@@ -64,6 +65,18 @@ public class Document implements Serializable {
 
     public static String documentId(DocumentType document) throws IllegalArgumentException {
         return documentId(document.getNsa(), document.getType(), document.getId());
+    }
+
+    /**
+     * Describe a document for a log line.
+     *
+     * @param document The document to describe.
+     * @return The fields that identify the document and its version.
+     */
+    public static String describe(DocumentType document) {
+        return String.format("nsa=%s, type=%s, id=%s, version=%s, expires=%s",
+                LogText.clean(document.getNsa()), LogText.clean(document.getType()), LogText.clean(document.getId()),
+                document.getVersion(), document.getExpires());
     }
 
     private String getDocumentURL(String baseURL) throws WebApplicationException {

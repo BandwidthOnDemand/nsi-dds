@@ -41,7 +41,7 @@ public interface DiscoveryProvider {
     public Collection<Document> getLocalDocumentsByType(String type, String id, Date lastDiscovered) throws WebApplicationException;
     public Document getLocalDocument(String type, String id, Date lastDiscovered) throws WebApplicationException;
 
-    public void processNotification(NotificationType notification);
+    public NotificationResult processNotification(NotificationType notification, Source source);
 
     public Collection<Document> getDocuments(FilterType filter);
 
