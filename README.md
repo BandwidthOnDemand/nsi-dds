@@ -375,6 +375,67 @@ As an alternative to these command line parameters, values can be specified usin
   
   * **ddsConfigFile** Path to your DDS configuration file.
 
+## Subscribing to notifications
+A client registers a callback URL with `POST /dds/subscriptions`.  The DDS then POSTs a `notifications` document to the callback for each document event.  After each create and edit it also sends the documents already present, in batches of `notificationSize` (5 in `config/beans.xml`).
+
+Create a subscription with `subscription.xml` below.
+
+```
+$ curl -i -X POST \
+    -H 'Content-Type: application/vnd.ogf.nsi.dds.v1+xml' \
+    -H 'Accept: application/vnd.ogf.nsi.dds.v1+xml' \
+    --data-binary @subscription.xml \
+    http://localhost:8401/dds/subscriptions
+```
+
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<tns:subscriptionRequest xmlns:tns="http://schemas.ogf.org/nsi/2014/02/discovery/types">
+    <requesterId>urn:ogf:network:example.net:2024:nsa:requester</requesterId>
+    <callback>https://requester.example.net/callback</callback>
+    <filter>
+        <include>
+            <event>All</event>
+        </include>
+    </filter>
+</tns:subscriptionRequest>
+```
+
+The response is `201 Created` with the `subscription` in the body and its URL in the `Location` header.  The subscription can be listed, edited with the same body, and deleted:
+
+```
+$ curl 'http://localhost:8401/dds/subscriptions?requesterId=urn:ogf:network:example.net:2024:nsa:requester'
+$ curl -X PUT -H 'Content-Type: application/vnd.ogf.nsi.dds.v1+xml' -H 'Accept: application/vnd.ogf.nsi.dds.v1+xml' \
+    --data-binary @subscription.xml http://localhost:8401/dds/subscriptions/<id>
+$ curl -X DELETE http://localhost:8401/dds/subscriptions/<id>
+```
+
+The optional `filter` is stored and returned but not applied yet: every subscription receives every document event.
+
+Requirements on the client:
+
+  * The root element is `subscriptionRequest` in the namespace `http://schemas.ogf.org/nsi/2014/02/discovery/types`, with `requesterId` and `callback`.  A body without the namespace is rejected with `400`.
+  * The callback must answer `202 Accepted`.  Any other status, or an unreachable callback, makes the DDS delete the subscription.
+  * Notifications are sent with the `Content-Type` of the `Accept` header of the latest create or edit request, so send `application/vnd.ogf.nsi.dds.v1+xml` on both.
+  * With access control enabled the client DN needs a `peer`, `write` or `admin` rule.
+
+A notification looks like:
+
+```
+<ns0:notifications xmlns:ns0="http://schemas.ogf.org/nsi/2014/02/discovery/types"
+    providerId="urn:ogf:network:example.net:2024:nsa:dds" id="<subscription id>" href="<subscription url>">
+    <ns0:notification>
+        <discovered>2026-12-02T17:11:07.000+01:00</discovered>
+        <event>New</event>
+        <document id="..." href="..." version="..." expires="...">
+            <nsa>urn:ogf:network:example.net:2024:nsa:other</nsa>
+            <type>vnd.ogf.nsi.nsa.v1+xml</type>
+            <content contentType="application/xml" contentTransferEncoding="base64">...</content>
+        </document>
+    </ns0:notification>
+</ns0:notifications>
+```
+
 ## Install upstart scripts
 If you would like `initd` to manage the process lifecycle of `nsi-dds` then you can install the provided upstart configuration file.
 

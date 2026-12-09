@@ -41,7 +41,7 @@ public class DdsNotificationCallback {
             }
         } catch (IOException | JAXBException ex) {
             log.error("notification: Unable to process XML ", ex);
-            throw Exceptions.invalidXmlException("callback", "Unable to process XML " + ex.getMessage());
+            throw Exceptions.invalidXmlException("callback", ex);
         }
 
         System.out.println("DdsNotificationCallback: id=" + notify.getId() + ", href=" + notify.getHref() + ", providerId=" + notify.getProviderId());

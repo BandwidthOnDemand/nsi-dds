@@ -426,9 +426,8 @@ public class DiscoveryService {
         try {
             newDocument = DdsParser.getInstance().xml2Document(request);
         } catch (JAXBException | IOException ex) {
-            WebApplicationException invalidXmlException = Exceptions.invalidXmlException("/documents", "Unable to process XML " + ex.getMessage());
-            log.error("addDocument: Failed to parse incoming request.", invalidXmlException);
-            throw invalidXmlException;
+            log.error("addDocument: Failed to parse incoming request.", ex);
+            throw Exceptions.invalidXmlException("/documents", ex);
         }
 
         log.debug("addDocument: nsa={}, type{}, id={}", newDocument.getNsa(), newDocument.getType(), newDocument.getId());
@@ -770,9 +769,8 @@ public class DiscoveryService {
                 throw invalidXmlException;
             }
         } catch (JAXBException | IOException ex) {
-            WebApplicationException invalidXmlException = Exceptions.invalidXmlException("/documents/" + nsa + "/" + type + "/" + id, "Unable to process XML " + ex.getMessage());
-            log.error("updateDocument: Failed to parse incoming request.", invalidXmlException);
-            throw invalidXmlException;
+            log.error("updateDocument: Failed to parse incoming request.", ex);
+            throw Exceptions.invalidXmlException("/documents/" + nsa + "/" + type + "/" + id, ex);
         }
 
         DiscoveryProvider discoveryProvider = ConfigurationManager.INSTANCE.getDiscoveryProvider();
@@ -875,9 +873,8 @@ public class DiscoveryService {
                 throw invalidXmlException;
             }
         } catch (JAXBException | IOException ex) {
-            WebApplicationException invalidXmlException = Exceptions.invalidXmlException("/subscriptions", "Unable to process XML " + ex.getMessage());
-            log.error("addSubscription: Failed to parse incoming request.", invalidXmlException);
-            throw invalidXmlException;
+            log.error("addSubscription: Failed to parse incoming request.", ex);
+            throw Exceptions.invalidXmlException("/subscriptions", ex);
         }
 
         log.debug("addSubscription: requesterId={}, callback={}", subscriptionRequest.getRequesterId(), subscriptionRequest.getCallback());
@@ -981,9 +978,8 @@ public class DiscoveryService {
                 throw invalidXmlException;
             }
         } catch (JAXBException | IOException ex) {
-            WebApplicationException invalidXmlException = Exceptions.invalidXmlException("/subscriptions/" + id, "Unable to process XML " + ex.getMessage());
-            log.error("editSubscription: Failed to parse incoming request.", invalidXmlException);
-            throw invalidXmlException;
+            log.error("editSubscription: Failed to parse incoming request.", ex);
+            throw Exceptions.invalidXmlException("/subscriptions/" + id, ex);
         }
 
         // Process the subscription edit request.
@@ -1055,9 +1051,8 @@ public class DiscoveryService {
             }
         } catch (JAXBException | IOException ex) {
             DdsLogger.getInstance().error(DdsErrors.DDS_NOTIFICATION_SUBSCRIPTION_PARSE_ERROR, source, encoding);
-            WebApplicationException invalidXmlException = Exceptions.invalidXmlException("notifications", "Unable to process XML " + ex.getMessage());
-            log.error("notifications: Failed to parse incoming notifications.", invalidXmlException);
-            throw invalidXmlException;
+            log.error("notifications: Failed to parse incoming notifications.", ex);
+            throw Exceptions.invalidXmlException("notifications", ex);
         }
 
         // Process the notification request.
