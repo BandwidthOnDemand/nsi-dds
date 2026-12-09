@@ -118,15 +118,21 @@ public enum ConfigurationManager {
     }
 
     public void shutdown() throws InterruptedException {
-        if (discoveryProvider != null) {
-            discoveryProvider.shutdown();
+        // Stop accepting requests before stopping the services behind them. Each step runs even if an
+        // earlier one fails.
+        try {
+            if (ddsServer != null) {
+                ddsServer.shutdown();
+            }
+        } finally {
+            try {
+                if (discoveryProvider != null) {
+                    discoveryProvider.shutdown();
+                }
+            } finally {
+                initialized = false;
+                ((ConfigurableApplicationContext) context).close();
+            }
         }
-
-        if (ddsServer != null) {
-            ddsServer.shutdown();
-        }
-        initialized = false;
-
-        ((ConfigurableApplicationContext) context).close();
     }
 }
