@@ -474,4 +474,9 @@ exec su -l -s /bin/bash -c 'exec "$0" "$@"' $USER -- /usr/bin/java \
 end script
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions made with AI tools are welcome, but a human
+must review, test and stand behind them.
+
 
